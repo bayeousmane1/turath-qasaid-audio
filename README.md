@@ -12,4 +12,4 @@ Les entrées « Le jardin au matin » et « La barque du pêcheur » sont un jeu
 
 Le nom de chaque fichier porte l’empreinte de son contenu, et l’application refuse ce qui ne lui correspond pas : rien ne se modifie à la main. L’outil qui prépare et contrôle ces fichiers est décrit dans [docs/QASAID.md](https://github.com/bayeousmane1/turath/blob/atelier-0.9/docs/QASAID.md).
 
-Chaque enregistrement est publié avec l’accord indiqué dans sa fiche, pour l’écoute dans TURÂTH. Pour tout autre usage, demandez-le aux personnes concernées.
+Chaque enregistrement est publié avec l’accord indiqué dans sa fiche, pour l’écoute dans TURÂTH. Pour tout autre usage, demande-le aux personnes concernées.
