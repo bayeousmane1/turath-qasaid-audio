@@ -16,7 +16,7 @@ permissions:
 
 env:
   # La version de l'outil, dans le dépôt turath. Elle ne change qu'ici : l'atelier se vérifie alors tout seul, sur un lot d'essai qu'il efface.
-  OUTIL: c2df4b7a900cb868901d4d3c607f063c76fddefa
+  OUTIL: 8c4b2fdb23aad661320e08f47f3686351cd837bf
   GH_TOKEN: ${{ github.token }}
   OMP_NUM_THREADS: 1
   OPENBLAS_NUM_THREADS: 1
