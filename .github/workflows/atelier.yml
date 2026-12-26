@@ -1,0 +1,96 @@
+name: Atelier des voix
+
+# Cale les voix que l'application envoie, les lui rend à vérifier, puis publie ce que l'oreille a accepté.
+# Guide : docs/ATELIER.md, dans le dépôt turath. Ce journal est public : il ne dit que des numéros.
+on:
+  repository_dispatch:
+    types: [atelier]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/atelier.yml']
+
+permissions:
+  contents: write
+  pages: write
+
+env:
+  # La version de l'outil, dans le dépôt turath. Elle ne change qu'ici : l'atelier se vérifie alors tout seul, sur un lot d'essai qu'il efface.
+  OUTIL: c2df4b7a900cb868901d4d3c607f063c76fddefa
+  GH_TOKEN: ${{ github.token }}
+  OMP_NUM_THREADS: 1
+  OPENBLAS_NUM_THREADS: 1
+
+jobs:
+  verifier:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: turath-qasaid-audio}
+      - uses: actions/checkout@v4
+        with: {repository: bayeousmane1/turath, ref: '${{ env.OUTIL }}', path: outil, sparse-checkout: server/android, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q numpy==2.5.3
+      - run: python outil/server/android/qasaid/atelier.py essai turath-qasaid-audio
+
+  lister:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    concurrency: atelier-lister
+    outputs:
+      voix: ${{ steps.lots.outputs.voix }}
+      attend: ${{ steps.lots.outputs.attend }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: bayeousmane1/turath, ref: '${{ env.OUTIL }}', path: outil, sparse-checkout: server/android, persist-credentials: false}
+      - id: lots
+        run: python3 outil/server/android/qasaid/atelier.py lister
+
+  caler:
+    needs: lister
+    if: needs.lister.outputs.voix != '[]'
+    name: caler (${{ matrix.voix.lot }}, ${{ matrix.voix.rang }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        voix: ${{ fromJSON(needs.lister.outputs.voix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: bayeousmane1/turath, ref: '${{ env.OUTIL }}', path: outil, sparse-checkout: server/android, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q numpy==2.5.3
+      - run: python outil/server/android/qasaid/atelier.py caler ${{ matrix.voix.lot }} ${{ matrix.voix.rang }}
+
+  clore:
+    needs: [lister, caler]
+    if: ${{ !cancelled() && needs.lister.outputs.attend == 'oui' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    concurrency: atelier-clore
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, path: turath-qasaid-audio}
+      - uses: actions/checkout@v4
+        with: {repository: bayeousmane1/turath, ref: '${{ env.OUTIL }}', path: outil, sparse-checkout: server/android, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q numpy==2.5.3
+      - run: python outil/server/android/qasaid/atelier.py clore turath-qasaid-audio
+        env:
+          VOIX: ${{ needs.lister.outputs.voix }}
+          # La clé des dépôts qui prennent la suite de celui-ci, une fois plein : un secret de ce dépôt, vide jusque-là.
+          SUITES: ${{ secrets.SUITES }}
